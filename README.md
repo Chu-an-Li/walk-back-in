@@ -11,8 +11,14 @@ Walk through a 3D model of a place you remember, and leave memories in it. Put t
 - When you change the model, the memories follow. Anything uncertain is left for you to decide.
 - The interface is in English and Chinese. Switch at the top right of the home page.
 
-Two words to know first:
+## Which models work
+- The app uses 3D models in **`.glb`** format. Most modelling software can export it, or its files can be converted.
+- **If you plan to keep changing your model, we recommend Blender.** A Blender add-on is included that numbers the objects and converts the model to `.glb`. When you switch to a new version, memories use these IDs to find their objects again.
+- If the model won't change any more, you don't need IDs. Just add the file.
 
+See [Step 3](#step-3-bring-in-your-own-model) for how to do it.
+
+## Two words
 - **Dwelling**: a place you can walk into, such as your primary school. Each dwelling has one 3D model.
 - **Memory Sea**: where all your memories are, whichever dwelling they are placed in.
 
