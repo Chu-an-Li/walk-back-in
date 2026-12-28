@@ -47,7 +47,7 @@ def add(client, dwelling, data, files=()):
 
 
 def library(data_dir):
-    return data_dir / "记忆库"
+    return data_dir / "记忆海"
 
 
 def post(client, url, data, method="post"):
@@ -106,9 +106,9 @@ def test_same_name_makes_two_folders(client, classroom, data_dir):
     for _ in range(2):
         client.post("/api/dwellings", data={"name": "学校"}, files={"model": ("a.glb", classroom.read_bytes())})
     assert sorted(p.name for p in data_dir.iterdir()) == ["学校", "学校_2"]
-    # “记忆库”这个文件夹名留给记忆库
-    made = client.post("/api/dwellings", data={"name": "记忆库"}, files={"model": ("a.glb", classroom.read_bytes())}).json()
-    assert made["id"] == "记忆库_2" and len(client.get("/api/dwellings").json()) == 3
+    # “记忆海”这个文件夹名留给记忆海
+    made = client.post("/api/dwellings", data={"name": "记忆海"}, files={"model": ("a.glb", classroom.read_bytes())}).json()
+    assert made["id"] == "记忆海_2" and len(client.get("/api/dwellings").json()) == 3
 
 
 def test_model_file_unchanged(client, dwelling, classroom):
@@ -358,7 +358,7 @@ def test_show_folder(client, dwelling, data_dir, monkeypatch):
     assert client.post(dwelling + "/folder", headers={"Origin": "https://evil.example"}).status_code == 403 and len(shown) == 1
 
 
-# ---------- 总的记忆库 ----------
+# ---------- 总的记忆海 ----------
 
 def upload(client, data, files=()):
     return client.post("/api/memories", data={"data": json.dumps(data)}, files=[("files", f) for f in files])
@@ -405,7 +405,7 @@ def test_take_off_keeps_memory(client, dwelling, second):
     assert [u["name"] for u in entry(client, one["memory"]["id"])["uses"]] == ["第二个"]
     assert client.get("/api/dwellings").json()[0]["memory_count"] == 0
     assert post(client, url, {"removed": False}).json()["removed_at"] is None
-    # 拿掉以后，从记忆库再放到同一处，也只有一份
+    # 拿掉以后，从记忆海再放到同一处，也只有一份
     post(client, url, {"removed": True})
     back = add(client, dwelling, {"memory_id": one["memory"]["id"], "place_id": one["place"]["id"]}).json()["memory"]
     assert back["placed_id"] == one["memory"]["placed_id"] and len(client.get(dwelling).json()["memories"]) == 1
@@ -789,7 +789,7 @@ def test_dwelling_with_unknown_file_is_kept(client, data_dir, dwelling, clock):
 
 
 def test_only_copy_in_old_folder_is_kept(client, data_dir, classroom, clock):
-    """记忆还在，记忆库里的照片却不见了：旧文件夹里的是唯一一份，源流不能清空。"""
+    """记忆还在，记忆海里的照片却不见了：旧文件夹里的是唯一一份，源流不能清空。"""
     folder, store = old_folder(data_dir, classroom)
     same_as_before(client, "旧的", store)
     post(client, "/api/dwellings/旧的/deleted", {"deleted": True})
@@ -933,7 +933,7 @@ def test_restored_dwelling_says_what_was_cleared(client, dwelling, clock):
     assert post(client, dwelling + "/deleted", {"deleted": False}).json()["cleared"] == 0
 
 
-# ---------- 从旧版本搬进记忆库 ----------
+# ---------- 从旧版本搬进记忆海 ----------
 
 def old_folder(data_dir, classroom, name="旧的", text="你好"):
     """旧版本的样子：每个源流自己有 memories.json 和 media。"""
@@ -1008,3 +1008,65 @@ def test_move_stops_when_unsure(client, data_dir, classroom):
     (folder / "memories.json").write_text("{坏了", encoding="utf-8")
     assert client.get("/api/dwellings").json()[0]["error"]
     assert (folder / "memories.json").read_text(encoding="utf-8") == "{坏了" and not (folder / "places.json").exists()
+
+
+# ---------- “记忆库”改名“记忆海” ----------
+
+def old_name(client, dwelling, data_dir):
+    """做一份改名以前的数据。返回里面每个文件的内容。"""
+    desk = desks(client, dwelling)[0]
+    place = {"kind": "object", "node_index": desk["node_index"], "position": [1, 1, 1], "model_version": "v001"}
+    assert add(client, dwelling, {"title": "同桌", "place": place}, [("照片.png", b"photo", "image/png")]).status_code == 200
+    library(data_dir).rename(data_dir / "记忆库")
+    return contents(data_dir / "记忆库")
+
+
+def contents(folder):
+    return {str(p.relative_to(folder)): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
+
+
+def restart(data_dir):
+    return TestClient(create_app(data_dir), base_url=BASE)
+
+
+def test_old_folder_name_becomes_the_new_one(client, dwelling, data_dir):
+    before = old_name(client, dwelling, data_dir)
+    again = restart(data_dir)
+    assert not (data_dir / "记忆库").exists() and contents(library(data_dir)) == before
+    memory = again.get(dwelling).json()["memories"][0]
+    assert memory["title"] == "同桌" and again.get("/api/media/" + memory["files"][0]["id"]).content == b"photo"
+    assert [d["name"] for d in again.get("/api/dwellings").json()] == ["我的教室"]
+
+
+def test_folder_that_cannot_be_renamed_is_used_as_it_is(client, dwelling, data_dir, monkeypatch):
+    before = old_name(client, dwelling, data_dir)
+    monkeypatch.setattr(storage_module.Path, "rename", lambda *_: (_ for _ in ()).throw(PermissionError()))
+    again = restart(data_dir)
+    monkeypatch.undo()
+    assert [m["title"] for m in again.get("/api/memories").json()["memories"]] == ["同桌"]
+    assert contents(data_dir / "记忆库").items() >= before.items() and not library(data_dir).exists()
+    assert [d["name"] for d in again.get("/api/dwellings").json()] == ["我的教室"]
+
+
+def test_two_folders_with_memories_are_never_guessed(client, dwelling, data_dir):
+    before = old_name(client, dwelling, data_dir)
+    library(data_dir).mkdir()
+    (library(data_dir) / "memories.json").write_text('{"format": 2, "memories": []}', encoding="utf-8")
+    again = restart(data_dir)
+    reply = again.get("/api/memories")
+    assert reply.status_code == 500 and "两个文件夹" in reply.json()["error"]
+    assert contents(data_dir / "记忆库") == before
+
+
+def test_lost_records_in_the_old_folder_are_not_replaced_by_an_empty_library(client, dwelling, data_dir):
+    old_name(client, dwelling, data_dir)
+    (data_dir / "记忆库" / "memories.json").unlink()
+    assert restart(data_dir).get("/api/memories").status_code == 500
+    assert not (library(data_dir) / "memories.json").exists()
+
+
+def test_a_dwelling_may_already_have_the_new_name(client, dwelling, data_dir):
+    old_name(client, dwelling, data_dir)
+    (data_dir / "我的教室").rename(library(data_dir))
+    again = restart(data_dir)
+    assert [m["title"] for m in again.get("/api/dwellings/记忆海").json()["memories"]] == ["同桌"]

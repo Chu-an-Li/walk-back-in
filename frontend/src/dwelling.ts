@@ -216,12 +216,12 @@ export class DwellingScreen {
     const save = h("button", { className: "main", type: "submit" }, t("保存", "Save"));
     const fields = new ContentFields(memory, () => { this.dirty = true; });
 
-    // 写新的，还是从记忆库里选一条已有的
+    // 写新的，还是从记忆海里选一条已有的
     let chosen: LibraryMemory | null = null;
     let picking = false;
     const pickBox = h("div", { hidden: true });
     const tab = (words: string, pick: boolean): HTMLButtonElement => h("button", { type: "button", ariaPressed: String(!pick), onclick: () => turn(pick) }, words);
-    const tabs = [tab(t("写新的", "Write a new one"), false), tab(t("从记忆库选", "From the Memory Library"), true)];
+    const tabs = [tab(t("写新的", "Write a new one"), false), tab(t("从记忆海选", "From the Memory Sea"), true)];
     const turn = (pick: boolean) => {
       picking = pick;
       tabs.forEach((t, i) => { t.ariaPressed = String((i === 1) === pick); });
@@ -438,19 +438,19 @@ export class DwellingScreen {
         h("button", { className: "danger", onclick: () => void this.deleteEverywhere(memory) }, t("全域删除", "Delete everywhere"))));
   }
 
-  /** 从这个位置拿掉，或放回来。记忆一直在记忆库里。 */
+  /** 从这个位置拿掉，或放回来。记忆一直在记忆海里。 */
   private async setRemoved(memory: Placed, removed: boolean) {
     try {
       this.replace(await api.setRemoved(this.id, memory.placed_id, removed));
       void this.sync();
       await (this.alive(memory.place_id).length ? this.openPlace(memory.place_id, true) : this.close());
-      if (removed) toast(t("已从这里拿掉，记忆还在记忆库里。", "Removed from here. The memory is still in the Memory Library."), { label: t("放回", "Put back"), run: () => void this.setRemoved(memory, false) });
+      if (removed) toast(t("已从这里拿掉，记忆还在记忆海里。", "Removed from here. The memory is still in the Memory Sea."), { label: t("放回", "Put back"), run: () => void this.setRemoved(memory, false) });
     } catch (error) {
       toast(message(error));
     }
   }
 
-  /** 从记忆库删除，所有源流里都看不到了。先写明它放在哪里，再请用户确认。 */
+  /** 从记忆海删除，所有源流里都看不到了。先写明它放在哪里，再请用户确认。 */
   private async deleteEverywhere(memory: Placed) {
     try {
       const { memories, broken, keep } = await api.memories(); // 别的窗口可能刚放过，所以现查
@@ -458,7 +458,7 @@ export class DwellingScreen {
       const { count, list } = placesOf(uses);
       const unsure = broken.length ? t(`另外有源流读不出来（${listOf(broken)}），不知道它有没有用到。`, `Some dwellings can't be read (${listOf(broken)}), so it isn't known whether they use it.`) : "";
       if (!(await ask([h("p", {}, t(`全域删除“${nameOf(memory)}”吗？`, `Delete “${nameOf(memory)}” everywhere?`)), h("p", {}, t("它现在放在 ", "It is in "), count, t(" 个位置，都会一起消失。", uses.length === 1 ? " place, and will disappear from there. " : " places, and will disappear from all of them. "), unsure), list,
-        h("p", {}, t(`${backWithin(keep)}在记忆库最下面找回，各处的位置、顺序和出现方式都会恢复。${keep.days ? "过期就真正清空，找不回来了。" : ""}`, `${backWithin(keep)} restore it at the bottom of the Memory Library, with every place, order and way of appearing.${keep.days ? " After that it is erased for good." : ""}`))], t("全域删除", "Delete everywhere"), t("取消", "Cancel")))) return;
+        h("p", {}, t(`${backWithin(keep)}在记忆海最下面找回，各处的位置、顺序和出现方式都会恢复。${keep.days ? "过期就真正清空，找不回来了。" : ""}`, `${backWithin(keep)} restore it at the bottom of the Memory Sea, with every place, order and way of appearing.${keep.days ? " After that it is erased for good." : ""}`))], t("全域删除", "Delete everywhere"), t("取消", "Cancel")))) return;
       const gone = { ...memory, ...(await api.setDeleted(memory, true)) };
       if (this.closed) return;
       this.replace(gone);
@@ -469,7 +469,7 @@ export class DwellingScreen {
     }
   }
 
-  /** 从记忆库里找回删掉的。 */
+  /** 从记忆海里找回删掉的。 */
   private async restore(memory: Placed) {
     try {
       this.replace({ ...memory, ...(await api.setDeleted(memory, false)) });
@@ -620,7 +620,7 @@ export class DwellingScreen {
       await (this.alive(p.id).every((m) => this.recallOf(m).mode === "near") ? this.close() : this.openPlace(p.id, true));
     };
     this.show(t("记忆列表", "Memories"),
-      ...(this.data.missing ? [h("p", { className: "warning" }, t(`有 ${this.data.missing} 条记忆，在记忆库里找不到内容。位置都还记着；请看看“记忆库”文件夹有没有被挪动过。`, `The content of ${num(this.data.missing, "memory", "memories")} can't be found in the Memory Library. The places are remembered. Please check whether the “记忆库” folder was moved.`))] : []),
+      ...(this.data.missing ? [h("p", { className: "warning" }, t(`有 ${this.data.missing} 条记忆，在记忆海里找不到内容。位置都还记着；请看看“记忆海”文件夹有没有被挪动过。`, `The content of ${num(this.data.missing, "memory", "memories")} can't be found in the Memory Sea. The places are remembered. Please check whether the “记忆海” folder was moved.`))] : []),
       ...(places.length ? [] : [h("p", {}, t("还没有记忆。点一下场景里的东西就可以添加。", "No memories yet. Click something in the scene to add one."))]),
       ...places.map((p) => h("article", {},
         h("p", { className: "hint" }, p.label),
@@ -628,7 +628,7 @@ export class DwellingScreen {
         h("div", { className: "row" },
           h("button", { onclick: () => void go(p) }, t("走过去", "Walk there")),
           h("button", { onclick: () => void this.openPlace(p.id, true) }, t("直接打开", "Open"))))),
-      ...(off.length ? [h("h3", {}, t("从这里拿掉的（还在记忆库里）", "Removed from here (still in the Memory Library)")),
+      ...(off.length ? [h("h3", {}, t("从这里拿掉的（还在记忆海里）", "Removed from here (still in the Memory Sea)")),
         ...off.map((m) => h("div", { className: "memo" }, h("div", {}, nameOf(m)), h("button", { onclick: () => void this.setRemoved(m, false) }, t("放回", "Put back"))))] : []),
       ...(gone.length ? [h("h3", {}, t("已删除（到期清空前可以找回）", "Deleted (can be restored until it is erased)")),
         ...gone.map((m) => h("div", { className: "memo" }, h("div", {}, nameOf(m)), h("button", { onclick: () => void this.restore(m) }, t("找回", "Restore"))))] : []));

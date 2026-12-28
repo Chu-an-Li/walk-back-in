@@ -15,7 +15,7 @@ from tests.make_classroom import make_classroom
 BACKEND = Path(__file__).parent.parent / "backend"
 CHINESE = re.compile("[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]")
 # 不会显示在网页上的：文件夹名、文件里的键、检查模型时内部用的名字
-INSIDE = {"记忆库", "搬进记忆库之前", "文件", "追洄 · Walk Back In", "材质X", "节点X", "X_文件X", "权重", "名称和层级", "形状和材质",
+INSIDE = {"记忆海", "记忆库", "搬进记忆库之前", "文件", "追洄 · Walk Back In", "材质X", "节点X", "X_文件X", "权重", "名称和层级", "形状和材质",
           "位置", "周围物体", "形状矛盾_比例"}
 
 

@@ -100,7 +100,7 @@ export interface MediaFile {
   size: number;
 }
 
-/** 一条记忆的内容。存在总的记忆库里，放了它的源流都共用这一份。 */
+/** 一条记忆的内容。存在总的记忆海里，放了它的源流都共用这一份。 */
 export interface Memory {
   id: string;
   title: string;
@@ -138,7 +138,7 @@ export interface Keep {
   held: "clock" | "settings" | null;
 }
 
-/** 记忆库里的记忆，带上它放在哪些地方。 */
+/** 记忆海里的记忆，带上它放在哪些地方。 */
 export interface LibraryMemory extends Memory {
   clears_at: string | null; // 删除了的，什么时候清空
   uses: { placed_id: string; dwelling: string; name: string; deleted: boolean; label: string }[];
@@ -149,7 +149,7 @@ export interface OpenedDwelling {
   dwelling: { name: string; current_version: string; start: View | null; recall: Recall };
   places: Place[];
   memories: Placed[];
-  missing: number; // 位置还在、但记忆库里找不到内容的有几条
+  missing: number; // 位置还在、但记忆海里找不到内容的有几条
   update: UpdateInfo | null;
   objects: ModelObject[];
   summary: Summary;
@@ -215,7 +215,7 @@ export const api = {
   showFolder: (dwelling: string) => request<object>(`${base(dwelling)}/folder`, "POST"),
   setStart: (dwelling: string, view: View) => request<View>(`${base(dwelling)}/start`, "PUT", form(view)),
   setRecall: (dwelling: string, recall: Recall) => request<Recall>(`${base(dwelling)}/recall`, "PUT", form(recall)),
-  /** 放一条记忆：新写的，或记忆库里已有的（data 里给 memory_id）。 */
+  /** 放一条记忆：新写的，或记忆海里已有的（data 里给 memory_id）。 */
   add: (dwelling: string, data: object, files: File[]) =>
     request<{ place: Place; memory: Placed }>(`${base(dwelling)}/memories`, "POST", form(data, files)),
   editPlaced: (dwelling: string, placed: string, data: object, files: File[]) =>

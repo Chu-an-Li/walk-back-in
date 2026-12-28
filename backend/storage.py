@@ -1,7 +1,7 @@
 """把记忆和源流存成普通文件夹。
 
 dwellings/
-    记忆库/              所有记忆的内容都在这里，不管放在哪个源流
+    记忆海/              所有记忆的内容都在这里，不管放在哪个源流
         memories.json    标题、文字、文件清单，和每条记忆最近 5 次改动前的样子
         media/           图片、声音、视频原文件
         settings.json    删除的记忆、源流各保留多少天
@@ -12,7 +12,7 @@ dwellings/
         models/          现在用的模型，和前一版
         backup/          每次改动之前的 json，自动留最近 5 份
 
-同一条记忆可以放在好几个源流里，也可以先只在记忆库里。
+同一条记忆可以放在好几个源流里，也可以先只在记忆海里。
 
 保证不丢东西的办法：
 1. 媒体文件先完整写到硬盘，再改 json。
@@ -41,7 +41,8 @@ KEEP_DAYS = (5, 7, 14, 30)  # 删除的记忆和源流可以保留多少天
 DEFAULT_KEEP = 30
 DAY = timedelta(days=1)
 OLD_INFO = "palace.json"
-LIBRARY = "记忆库"
+LIBRARY = "记忆海"
+OLD_LIBRARY = "记忆库"  # 以前叫这个名字，启动时会改成新的
 BEFORE_MOVE = "搬进记忆库之前"  # 旧的 memories.json 和 media 收在源流的这个文件夹里
 # 更新模型时会变的几项。顺序、出现方式和名称不在里面，所以一直跟着位置走
 WHERE = ("kind", "position", "radius", "view", "object", "model_version", "match", "clue")
@@ -199,6 +200,7 @@ class Storage:
         self.root.mkdir(parents=True, exist_ok=True)
         # 同一时间只让一个请求改文件，避免互相覆盖
         self.lock = threading.RLock()
+        self.library_name = self.find_library()
         for folder in self.dwelling_folders():
             self.finish_switch(folder)
 
@@ -211,7 +213,8 @@ class Storage:
         return self.prepare(self.root / dwelling_id)
 
     def dwelling_folders(self):
-        return [p for p in sorted(self.root.iterdir()) if p.is_dir() and not p.name.startswith(".") and p.name != LIBRARY]
+        hidden = {self.library_name} if self.library_name else {LIBRARY, OLD_LIBRARY}
+        return [p for p in sorted(self.root.iterdir()) if p.is_dir() and not p.name.startswith(".") and p.name not in hidden]
 
     def prepare(self, folder):
         """旧版本留下的文件夹，第一次用到时换成现在的样子。"""
@@ -222,9 +225,28 @@ class Storage:
                     self.move_into_library(folder)
         return folder
 
+    def find_library(self):
+        """记忆海的文件夹叫什么。旧名字的整个改名，里面一个字都不动；改不了就先用旧名字。"""
+        old, new = self.root / OLD_LIBRARY, self.root / LIBRARY
+        is_dwelling = lambda folder: (folder / "dwelling.json").exists() or (folder / OLD_INFO).exists()
+        # 只看文件夹在不在：里面的 memories.json 不见了，也要照样报错，不能另建一个空的
+        if not old.is_dir() or is_dwelling(old):
+            return LIBRARY
+        if new.exists() and not is_dwelling(new):
+            return None  # 两个都有，不能猜
+        try:
+            if not new.exists():
+                old.rename(new)
+                return LIBRARY
+        except OSError:  # 比如文件夹正开着，下次启动再改
+            pass
+        return OLD_LIBRARY
+
     def library(self):
-        """记忆库的文件夹。第一次用到时才建，以后文件不见了就报错，不会当成空的。"""
-        folder = self.root / LIBRARY
+        """记忆海的文件夹。第一次用到时才建，以后文件不见了就报错，不会当成空的。"""
+        if self.library_name is None:
+            raise UserError(f"“{OLD_LIBRARY}”和“{LIBRARY}”两个文件夹里都有记忆，分不清该用哪个，先停下了，什么都没有改。请关掉程序，把不用的那个移到别处。", 500)
+        folder = self.root / self.library_name
         with self.lock:
             if not folder.exists():
                 temp = self.root / f".new_{uuid.uuid4().hex}"
@@ -232,13 +254,13 @@ class Storage:
                 self.write(temp, "memories.json", {"format": 2, "memories": []})
                 temp.rename(folder)
             elif (folder / "dwelling.json").exists() or (folder / OLD_INFO).exists():
-                raise UserError(f"有一个源流的文件夹也叫“{LIBRARY}”。请关掉程序，给那个文件夹改个名字。", 500)
+                raise UserError(f"有一个源流的文件夹也叫“{self.library_name}”。请关掉程序，给那个文件夹改个名字。", 500)
         return folder
 
     def move_into_library(self, folder):
-        """以前每个源流自己存记忆的内容，现在搬进总的记忆库。
+        """以前每个源流自己存记忆的内容，现在搬进总的记忆海。
 
-        顺序很重要：先复制文件，再写记忆库，最后写 places.json。中途断电的话，
+        顺序很重要：先复制文件，再写记忆海，最后写 places.json。中途断电的话，
         旧的 memories.json 还在，下次重新来一遍；编号一样的记忆不会变成两条。
         """
         old = self.read(folder, "memories.json")
@@ -289,7 +311,7 @@ class Storage:
             finally:
                 temp.unlink(missing_ok=True)
         if file_sha256(target) != digest:
-            raise UserError(f"“{source}”和记忆库里的同名文件不一样，先停下了，什么都没有改。", 500)
+            raise UserError(f"“{source}”和记忆海里的同名文件不一样，先停下了，什么都没有改。", 500)
 
     def read(self, folder, name):
         path = folder / name
@@ -419,7 +441,7 @@ class Storage:
             self.write(temp, "places.json", {"format": 2, "places": [], "placed": []})
             with self.lock:
                 base = safe_name(name, "源流")
-                existing = {p.name.lower() for p in self.root.iterdir()} | {LIBRARY}
+                existing = {p.name.lower() for p in self.root.iterdir()} | {LIBRARY, OLD_LIBRARY}
                 final, n = base, 2
                 while final.lower() in existing:
                     final, n = f"{base}_{n}", n + 1
@@ -478,7 +500,7 @@ class Storage:
                 "back": update["from"] if update["from"] in names else None, "back_name": names.get(update["from"], "")}
 
     def update_model(self, dwelling_id, model_name, stream):
-        """换上新版模型，给每个位置找到新的地方。记忆的内容在记忆库里，这里完全不碰。"""
+        """换上新版模型，给每个位置找到新的地方。记忆的内容在记忆海里，这里完全不碰。"""
         folder = self.folder(dwelling_id)
         self.check_model_name(model_name)
         rules = self.load_rules()
@@ -807,7 +829,7 @@ class Storage:
     def discard(self, files):
         """清掉刚写进去、但整条记忆没存成的文件（用户手里还有原件）。"""
         for item in files:
-            (self.root / LIBRARY / item["file"]).unlink(missing_ok=True)
+            (self.root / self.library_name / item["file"]).unlink(missing_ok=True)
 
     def make_place(self, folder, wanted):
         """检查并整理一个新位置。wanted 来自网页。"""
@@ -847,7 +869,7 @@ class Storage:
         return short_text(data.get("title", ""), 200, "标题"), short_text(data.get("text", ""), 200_000, "文字")
 
     def list_memories(self):
-        """记忆库里的全部记忆，以及每条放在哪里。"""
+        """记忆海里的全部记忆，以及每条放在哪里。"""
         with self.lock:
             scanned = self.scan()
             memories = self.read(self.library(), "memories.json")["memories"]
@@ -859,7 +881,7 @@ class Storage:
                 "broken": [name for name, *_, error in scanned if error]}
 
     def new_memory(self, data, uploads):
-        """只存进记忆库，还没有位置。"""
+        """只存进记忆海，还没有位置。"""
         title, text = self.check_content(data)
         if not (title or text or uploads):
             raise UserError("还没有写内容，也没有选文件。")
@@ -879,7 +901,7 @@ class Storage:
             raise
 
     def forget_new(self, memory):
-        """刚存进记忆库、但没能放到位置上：整条撤回，用户再按一次保存时不会变成两条。"""
+        """刚存进记忆海、但没能放到位置上：整条撤回，用户再按一次保存时不会变成两条。"""
         library = self.library()
         store = self.read(library, "memories.json")
         store["memories"] = [m for m in store["memories"] if m["id"] != memory["id"]]
@@ -889,7 +911,7 @@ class Storage:
     def add_memory(self, dwelling_id, data, uploads):
         """把一条记忆放到源流里。
 
-        data 里给 memory_id（记忆库里已有的），或给标题、文字、文件（新写一条）；
+        data 里给 memory_id（记忆海里已有的），或给标题、文字、文件（新写一条）；
         位置给 place_id（已有位置），或 place（新位置）。
         """
         folder = self.folder(dwelling_id)
@@ -904,7 +926,7 @@ class Storage:
             if data.get("memory_id"):
                 memory, fresh = find(self.read(self.library(), "memories.json")["memories"], data["memory_id"], "这条记忆"), False
                 if memory["deleted_at"]:
-                    raise UserError("这条记忆已经删除。请先在记忆库里找回它。", 409)
+                    raise UserError("这条记忆已经删除。请先在记忆海里找回它。", 409)
             else:
                 memory, fresh = self.new_memory(data, uploads), True
             item = next((i for i in store["placed"] if i["memory_id"] == memory["id"] and i["place_id"] == place["id"]), None)
@@ -978,7 +1000,7 @@ class Storage:
         return self.change_memory(memory_id, expected, change)
 
     def edit_memory(self, memory_id, data, uploads, first=lambda: None):
-        """改内容。first 会在检查都通过之后、写记忆库之前执行。"""
+        """改内容。first 会在检查都通过之后、写记忆海之前执行。"""
         title, text = self.check_content(data)
         keep = data.get("keep_files")
         if not isinstance(keep, list):
@@ -999,7 +1021,7 @@ class Storage:
             raise
 
     def edit_placed(self, dwelling_id, placed_id, data, uploads):
-        """在源流里改一条记忆：内容写进记忆库，出现方式只记在这个源流。"""
+        """在源流里改一条记忆：内容写进记忆海，出现方式只记在这个源流。"""
         folder = self.folder(dwelling_id)
         recall = own_recall(data)
         with self.lock:
@@ -1040,7 +1062,7 @@ class Storage:
             return self.shown(place, self.read(folder, "dwelling.json"))
 
     def set_removed(self, dwelling_id, placed_id, removed):
-        """从这个位置拿掉（或放回）。记忆本身一直在记忆库里。"""
+        """从这个位置拿掉（或放回）。记忆本身一直在记忆海里。"""
         folder = self.folder(dwelling_id)
         with self.lock:
             store = self.read(folder, "places.json")
@@ -1051,7 +1073,7 @@ class Storage:
             return self.joined(memory, item, self.uses(self.scan()), dwelling_id)
 
     def set_deleted(self, memory_id, expected, deleted):
-        """从记忆库删除（或找回）。位置都还记着，找回后会回到原来的地方。"""
+        """从记忆海删除（或找回）。位置都还记着，找回后会回到原来的地方。"""
         return self.change_memory(
             memory_id, expected,
             lambda memory: (self.mark_deleted(memory, deleted), memory.update(deleted_with=None)),
@@ -1145,7 +1167,7 @@ class Storage:
         return False
 
     def clear_dwellings(self, settings, text, gap):
-        """清空到期的源流：模型、位置和整个文件夹。记忆都在记忆库里，不受影响。返回清空了几个。"""
+        """清空到期的源流：模型、位置和整个文件夹。记忆都在记忆海里，不受影响。返回清空了几个。"""
         for rest in self.root.glob(".cleared_*"):  # 上次没删完的
             shutil.rmtree(rest, ignore_errors=True)
         count = 0
@@ -1180,7 +1202,7 @@ class Storage:
         if (before / "memories.json").exists():
             known |= {before / "memories.json"} | {before / "media" / n for n in self.file_names(self.read(before, "memories.json")["memories"])}
         library = self.library()
-        # 记忆还在、而记忆库里那一份偏偏不见了：旧文件夹里的就是唯一一份
+        # 记忆还在、而记忆海里那一份偏偏不见了：旧文件夹里的就是唯一一份
         needed = {n for n in self.file_names(self.read(library, "memories.json")["memories"]) if not (library / "media" / n).is_file()}
         strange = []
         for path in folder.rglob("*"):
@@ -1281,7 +1303,7 @@ class Storage:
         """
         alive = {m["id"] for m in store["memories"]}
         ids = {c["id"] for c in cleared} - alive
-        # 还有记忆在用、而记忆库里那一份偏偏不见了的，旧文件夹里的就是唯一一份，不能删
+        # 还有记忆在用、而记忆海里那一份偏偏不见了的，旧文件夹里的就是唯一一份，不能删
         used = {name for name in self.file_names(store["memories"]) if not (library / "media" / name).is_file()}
         done = True
         for path in (library / "backup").glob("memories_*.json"):
@@ -1315,7 +1337,7 @@ class Storage:
                 try:
                     (before / "media" / Path(name).name).unlink(missing_ok=True)
                 except OSError:
-                    # 记录已经改了，文件没删成：把名字留在记忆库，下次接着删
+                    # 记录已经改了，文件没删成：把名字留在记忆海，下次接着删
                     next(c for c in cleared if c["id"] in ids).setdefault("old_files", []).append(f"{folder.name}/{name}")
                     done = False
         for item in cleared:

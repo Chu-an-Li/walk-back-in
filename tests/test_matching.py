@@ -179,12 +179,12 @@ def test_update_keeps_every_memory(client, data_dir, full, rooms):
     recall = {"mode": "near", "distance": 3, "gaze_seconds": 1, "glow": True, "autoplay": False}
     post(client, f"{url}/places/{ids['课桌1']}", {"recall": recall, "order": []}, "put")
     before, was = opened(client, url)
-    library = (data_dir / "记忆库" / "memories.json").read_bytes()
+    library = (data_dir / "记忆海" / "memories.json").read_bytes()
 
     reply = upload(client, url, rooms[1])
     assert reply.status_code == 200, reply.text
     after, now = opened(client, url)
-    assert (data_dir / "记忆库" / "memories.json").read_bytes() == library  # 内容一个字都没动
+    assert (data_dir / "记忆海" / "memories.json").read_bytes() == library  # 内容一个字都没动
     assert after["memories"] == before["memories"] and set(now) == set(was)
     assert after["dwelling"]["current_version"] == "v002" and client.get(url + "/models/v002").content == rooms[1].read_bytes()
     _, truth = load(rooms[1])

@@ -77,7 +77,7 @@ def create_app(data_dir, web_dir=ROOT / "frontend" / "dist"):
 
     @app.get("/api/hello")
     def hello():
-        return {"app": "walk-back-in", "version": 8}  # 网页用 version 判断后台是不是旧的
+        return {"app": "walk-back-in", "version": 9}  # 网页用 version 判断后台是不是旧的
 
     @app.get("/api/dwellings")
     def dwellings():
@@ -151,7 +151,7 @@ def create_app(data_dir, web_dir=ROOT / "frontend" / "dist"):
     def removed(dwelling_id: str, placed_id: str, data: str = Form(...)):
         return storage.set_removed(dwelling_id, placed_id, flag(parse(data), "removed"))
 
-    # ---------- 记忆库 ----------
+    # ---------- 记忆海 ----------
 
     @app.get("/api/memories")
     def memories():

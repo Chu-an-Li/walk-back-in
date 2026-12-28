@@ -1,4 +1,4 @@
-// 记忆的内容：显示、小图、填写的表单、从记忆库里挑一条。记忆库页面和源流里都用这些。
+// 记忆的内容：显示、小图、填写的表单、从记忆海里挑一条。记忆海页面和源流里都用这些。
 import { listOf, num, t, when } from "./i18n";
 import { api, type Keep, type LibraryMemory, type MediaFile, type Memory } from "./api";
 import { h, message, richText, showPhoto, toast } from "./dom";
@@ -154,9 +154,9 @@ export function matches(m: LibraryMemory, words: string): boolean {
   return words.toLowerCase().split(/\s+/).every((word) => all.includes(word));
 }
 
-/** 从记忆库里挑一条。except 里的不列出来。 */
+/** 从记忆海里挑一条。except 里的不列出来。 */
 export function picker(except: Set<string>, picked: (memory: LibraryMemory) => void): HTMLElement {
-  const search = h("input", { type: "text", placeholder: t("找一找", "Search"), ariaLabel: t("在记忆库里找", "Search the Memory Library") });
+  const search = h("input", { type: "text", placeholder: t("找一找", "Search"), ariaLabel: t("在记忆海里找", "Search the Memory Sea") });
   const list = h("div", { className: "pick" }, t("正在读取……", "Loading…"));
   let all: LibraryMemory[] = [];
   let chosen = "";
@@ -166,7 +166,7 @@ export function picker(except: Set<string>, picked: (memory: LibraryMemory) => v
       const radio = h("input", { type: "radio", name: "pick", checked: m.id === chosen });
       radio.onchange = () => { chosen = m.id; picked(m); };
       return h("label", { className: "memo" }, radio, thumb(coverOf(m)), h("div", {}, h("strong", {}, nameOf(m)), h("small", {}, whereOf(m))));
-    }) : [h("p", { className: "hint" }, all.length ? t("没有找到。", "Nothing found.") : t("记忆库里没有可以放的记忆。", "There are no memories in the library to place here."))]));
+    }) : [h("p", { className: "hint" }, all.length ? t("没有找到。", "Nothing found.") : t("记忆海里没有可以放的记忆。", "There are no memories in the Memory Sea to place here."))]));
   };
   search.oninput = draw;
   search.onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); }; // 回车是找，不是保存

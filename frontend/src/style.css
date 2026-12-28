@@ -96,7 +96,7 @@ dialog { max-width: 420px; }
 dialog .row:not(.head) { margin-top: 16px; justify-content: flex-end; }
 
 .pool { background: linear-gradient(165deg, #fffaf0, #fbeecf); }
-/* 记忆库的图标：鼠标移上去，水面荡几下，慢慢平静；移开就平稳回到原位。只在这时动一次。 */
+/* 记忆海的图标：鼠标移上去，水面荡几下，慢慢平静；移开就平稳回到原位。只在这时动一次。 */
 .pool :is(path, circle) { transition: transform 0.7s ease-out; }
 .pool:hover :is(path, circle) { transition: transform 2.6s linear(0, 0.23, 0.61, 1, 1.31, 1.48, 1.49, 1.37, 1.19, 1, 0.85, 0.77, 0.76, 0.82, 0.91, 1, 1.07, 1.11, 1.12, 1.09, 1.05, 1, 0.96, 0.95, 0.94, 0.96, 0.98, 1, 1.02, 1.03, 1); }
 .pool:hover path { transform: translateX(1.8px); }
@@ -104,7 +104,7 @@ dialog .row:not(.head) { margin-top: 16px; justify-content: flex-end; }
 .pool:hover path:nth-of-type(3) { transition-delay: 0.2s; }
 .pool:hover circle { transform: translateY(-1.8px); }
 
-/* ---------- 记忆库 ---------- */
+/* ---------- 记忆海 ---------- */
 .library { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
 .library > header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
 .library h1 { flex: 1; margin: 0; font-size: 28px; }
@@ -126,7 +126,7 @@ dialog .row:not(.head) { margin-top: 16px; justify-content: flex-end; }
 .gone small { display: block; }
 .library > .gone > summary { margin-bottom: 12px; color: var(--soft); font-size: 13px; }
 
-/* 从记忆库里挑一条 */
+/* 从记忆海里挑一条 */
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 16px; padding: 4px; border-radius: 12px; background: var(--page); }
 .tabs button { border-color: transparent; background: none; }
 .tabs [aria-pressed="true"] { background: #fff; color: var(--deep); box-shadow: 0 1px 4px #3a270a26; }

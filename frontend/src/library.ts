@@ -1,4 +1,4 @@
-// 总的记忆库：所有源流的记忆都在这里。可以先存进来，以后再放到源流里。
+// 总的记忆海：所有源流的记忆都在这里。可以先存进来，以后再放到源流里。
 import { listOf, num, t, when } from "./i18n";
 import { api, type Keep, type LibraryMemory } from "./api";
 import { ask, h, message, toast } from "./dom";
@@ -19,7 +19,7 @@ export class LibraryScreen {
   constructor(private app: HTMLElement) {
     this.search.oninput = this.loose.onchange = () => this.draw();
     const page = h("main", { className: "library" },
-      h("header", {}, h("a", { className: "button", href: "#/", title: t("返回首页", "Back to the home page"), ariaLabel: t("返回首页", "Back to the home page") }, "←"), h("h1", {}, t("记忆库", "Memory Library")),
+      h("header", {}, h("a", { className: "button", href: "#/", title: t("返回首页", "Back to the home page"), ariaLabel: t("返回首页", "Back to the home page") }, "←"), h("h1", {}, t("记忆海", "Memory Sea")),
         h("button", { onclick: () => void api.showLibrary().catch((error) => toast(message(error))) }, t("打开文件夹", "Open folder")),
         h("button", { className: "main", onclick: () => this.write(null) }, t("＋ 添加记忆", "+ Add a memory"))),
       h("div", { className: "row find" }, this.search, h("label", { className: "check" }, this.loose, t("只看还没放进源流的", "Only those not in any dwelling yet"))),
@@ -35,7 +35,7 @@ export class LibraryScreen {
   }
 
   async open() {
-    document.title = t("记忆库", "Memory Library");
+    document.title = t("记忆海", "Memory Sea");
     await this.refresh();
   }
 
@@ -147,9 +147,9 @@ export class LibraryScreen {
       h("p", { className: "hint" }, when(m.created_at), t("　", " · "),
         historyButton(m, async () => { this.dialog?.close(); await this.refresh(); const now = this.memories.find((x) => x.id === m.id); if (now) this.look(now); })),
       m.uses.length ? h("div", {}, t("放在 ", "In "), count, m.uses.length === 1 ? t(" 个位置", " place") : t(" 个位置", " places"), list)
-        : h("p", { className: "hint" }, t("还没放进源流。走进一个源流，点一下场景里的东西，再选“从记忆库选”。", "Not in any dwelling yet. Walk into a dwelling, click something in the scene, then choose “From the Memory Library”.")),
+        : h("p", { className: "hint" }, t("还没放进源流。走进一个源流，点一下场景里的东西，再选“从记忆海选”。", "Not in any dwelling yet. Walk into a dwelling, click something in the scene, then choose “From the Memory Sea”.")),
       h("div", { className: "row" }, h("button", { onclick: () => this.write(m) }, t("修改", "Edit")),
-        h("button", { className: "danger", onclick: () => void this.remove(m) }, t("从记忆库删除", "Delete from the library"))));
+        h("button", { className: "danger", onclick: () => void this.remove(m) }, t("从记忆海删除", "Delete from the Memory Sea"))));
   }
 
   private write(memory: LibraryMemory | null, files: File[] = []) {
@@ -182,7 +182,7 @@ export class LibraryScreen {
         }
         this.dirty = false;
         dialog.close();
-        toast(count > 1 ? t(`已存进记忆库，一共 ${count} 条。`, `Saved ${num(count, "memory", "memories")} to the library.`) : t("已保存。", "Saved."));
+        toast(count > 1 ? t(`已存进记忆海，一共 ${count} 条。`, `Saved ${num(count, "memory", "memories")} to the Memory Sea.`) : t("已保存。", "Saved."));
         await this.refresh();
       } catch (error) {
         status.textContent = message(error); // 表单原样留着，写的内容不会丢
@@ -199,7 +199,7 @@ export class LibraryScreen {
   private async remove(m: LibraryMemory) {
     const { count, list } = placesOf(m.uses);
     const where = m.uses.length ? [h("p", {}, t("它放在 ", "It is in "), count, t(" 个位置，都会一起消失。", m.uses.length === 1 ? " place, and will disappear from there. " : " places, and will disappear from all of them. ")), list] : [];
-    if (!(await ask([h("p", {}, t(`从记忆库删除“${nameOf(m)}”吗？`, `Delete “${nameOf(m)}” from the library?`)), ...where, h("p", {}, t(`${backWithin(this.keep)}在记忆库最下面找回，会回到原来的位置。${this.keep.days ? "过期就真正清空，找不回来了。" : ""}`, `${backWithin(this.keep)} restore it at the bottom of the Memory Library, and it goes back to where it was.${this.keep.days ? " After that it is erased for good." : ""}`))], t("删除", "Delete"), t("取消", "Cancel")))) return;
+    if (!(await ask([h("p", {}, t(`从记忆海删除“${nameOf(m)}”吗？`, `Delete “${nameOf(m)}” from the Memory Sea?`)), ...where, h("p", {}, t(`${backWithin(this.keep)}在记忆海最下面找回，会回到原来的位置。${this.keep.days ? "过期就真正清空，找不回来了。" : ""}`, `${backWithin(this.keep)} restore it at the bottom of the Memory Sea, and it goes back to where it was.${this.keep.days ? " After that it is erased for good." : ""}`))], t("删除", "Delete"), t("取消", "Cancel")))) return;
     await this.setDeleted(m, true);
   }
 

@@ -161,7 +161,7 @@ async function remove(item: DwellingItem) {
       choice("none", t("删除源流和专属记忆", "Delete the dwelling and the memories used only here")), choice("keep", t("去除源流但保留全部专属记忆", "Remove the dwelling but keep all of these memories")), choice("some", t("去除源流但保留部分专属记忆", "Remove the dwelling but keep some of these memories")), list,
     ] : []),
     others ? h("p", { className: "hint" }, t(`另外 ${others} 条别的源流也在用，会留下。`, `${num(others, "other memory is", "other memories are")} also used in other dwellings and will stay.`)) : null,
-    h("p", { className: "hint" }, t(`${after}${own.length ? memoriesAfter : ""}留下的记忆一直在记忆库里。`, `${after}${own.length ? memoriesAfter : ""}The memories you keep stay in the Memory Library.`)),
+    h("p", { className: "hint" }, t(`${after}${own.length ? memoriesAfter : ""}留下的记忆一直在记忆海里。`, `${after}${own.length ? memoriesAfter : ""}The memories you keep stay in the Memory Sea.`)),
     h("div", { className: "row" }, h("button", { autofocus: true, onclick: () => dialog.close() }, t("取消", "Cancel")), yes));
   yes.onclick = () => { const ids = going(); dialog.close(); void setDeleted(item, true, ids); };
   draw();
@@ -187,12 +187,12 @@ function dwellingCard(item: DwellingItem): HTMLElement {
     menu(item), h("span", { className: "go", ariaHidden: "true" }, "→"));
 }
 
-/** 首页最上面的记忆库入口。 */
+/** 首页最上面的记忆海入口。 */
 function libraryCard(memories: LibraryMemory[]): HTMLElement {
   const alive = memories.filter((m) => !m.deleted_at);
   const loose = alive.filter((m) => !m.uses.length).length;
   return h("div", { className: "card pool" }, h("span", { className: "logo", ariaHidden: "true", innerHTML: WAVES }),
-    h("div", {}, h("a", { href: LIBRARY }, t("记忆库", "Memory Library")), h("span", { className: "hint" }, t(`${alive.length} 条记忆${loose ? `，${loose} 条还没放进源流` : ""}`, `${num(alive.length, "memory", "memories")}${loose ? `, ${loose} not in any dwelling yet` : ""}`))),
+    h("div", {}, h("a", { href: LIBRARY }, t("记忆海", "Memory Sea")), h("span", { className: "hint" }, t(`${alive.length} 条记忆${loose ? `，${loose} 条还没放进源流` : ""}`, `${num(alive.length, "memory", "memories")}${loose ? `, ${loose} not in any dwelling yet` : ""}`))),
     h("span", { className: "go", ariaHidden: "true" }, "→"));
 }
 
@@ -210,7 +210,7 @@ async function home() {
   refresh = async () => {
     try {
       const items = await api.list();
-      // 记忆库读不出来时，源流也照样列出来
+      // 记忆海读不出来时，源流也照样列出来
       await api.memories().then(({ memories }) => pool.replaceChildren(libraryCard(memories)),
         (error) => pool.replaceChildren(h("p", { className: "warning" }, message(error))));
       const here = items.filter((item) => !item.deleted);
@@ -242,7 +242,7 @@ let checked = false;
 async function outdated(): Promise<string> {
   if (checked) return "";
   try {
-    checked = (await api.hello()).version === 8;
+    checked = (await api.hello()).version === 9;
     return checked ? "" : t("程序更新了。请关掉启动时的黑色窗口，再双击一次“启动.bat”。", "The program has been updated. Please close the black window and double-click “start.bat” again.");
   } catch (error) {
     return message(error);
