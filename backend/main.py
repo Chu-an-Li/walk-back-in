@@ -2,6 +2,8 @@
 
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -35,6 +37,19 @@ def flag(data, name):
 
 def pack(files):
     return [(Path(f.filename or "文件").name, f.file) for f in files]
+
+
+def open_folder(path):
+    """在文件管理器里打开：Windows 用 startfile，Mac 用 open，Linux 用 xdg-open。"""
+    if sys.platform == "win32":
+        os.startfile(path)
+        return
+    command = "open" if sys.platform == "darwin" else "xdg-open"
+    try:
+        # 换一个会话打开，关掉程序时不会把文件管理器也带走
+        subprocess.Popen([command, str(path)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except FileNotFoundError as error:
+        raise UserError(f"这台电脑上没有能打开文件夹的程序。文件夹在：{path}") from error
 
 
 def create_app(data_dir, web_dir=ROOT / "frontend" / "dist"):
@@ -123,8 +138,8 @@ def create_app(data_dir, web_dir=ROOT / "frontend" / "dist"):
 
     @app.post("/api/dwellings/{dwelling_id}/folder")
     def show_folder(dwelling_id: str):
-        """在 Windows 的文件管理器里打开。只能打开 dwellings 里真实存在的文件夹。"""
-        os.startfile(storage.folder(dwelling_id).resolve())
+        """在文件管理器里打开。只能打开 dwellings 里真实存在的文件夹。"""
+        open_folder(storage.folder(dwelling_id).resolve())
         return {}
 
     @app.put("/api/dwellings/{dwelling_id}/start")
@@ -172,7 +187,7 @@ def create_app(data_dir, web_dir=ROOT / "frontend" / "dist"):
 
     @app.post("/api/memories/folder")
     def show_library():
-        os.startfile(storage.library().resolve())
+        open_folder(storage.library().resolve())
         return {}
 
     @app.put("/api/memories/{memory_id}")

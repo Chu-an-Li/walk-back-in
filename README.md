@@ -17,13 +17,19 @@ Two words to know first:
 - **Memory Sea**: where all your memories are, whichever dwelling they are placed in.
 
 ## Step 1: Install and start
-You need Windows, a recent browser and [Python](https://www.python.org/downloads/) 3.11 or newer. When installing Python, tick “Add python.exe to PATH”.
+You need a recent browser and [Python](https://www.python.org/downloads/) 3.11 or newer. On this page, click **Code > Download ZIP** and unpack it.
 
-1. On this page, click **Code > Download ZIP** and unpack it.
-2. Connect to the internet and double-click `install.bat` once. Wait until it says OK. Everything is installed inside this folder.
-3. Double-click `start.bat`. The page opens by itself at http://127.0.0.1:8777/.
+**Windows** (when installing Python, tick “Add python.exe to PATH”)
 
-Keep the black window open while you use the app, and close it when you are done. From then on you only need `start.bat`.
+1. Connect to the internet and double-click `install.bat` once. Wait until it says OK. Everything is installed inside this folder.
+2. Double-click `start.bat`.
+
+**Mac and Linux**
+
+1. Connect to the internet and open Terminal. Type `sh` and a space, drag `install.sh` into the Terminal window and press Enter. Wait until it says OK.
+2. Run `start.sh` in the same way.
+
+The page opens by itself at http://127.0.0.1:8777/. Keep the black window (Terminal) open while you use the app, and close it when you are done. From then on you only need the start step.
 
 ## Step 2: Practise with the small classroom
 1. On the home page click “New dwelling”, give it a name, choose `examples/classroom_v1.glb`, then click “Walk in”.
@@ -99,10 +105,10 @@ Close the app and copy the whole `dwellings` folder somewhere else. Don't copy j
 To move to another computer, install the app there and put your copy of `dwellings` in.
 
 ## If something goes wrong
-- **Installing fails**: usually Python is missing, or “Add python.exe to PATH” wasn't ticked.
-- **Can't reach the program**: the black window was closed. Double-click `start.bat` again.
+- **Installing fails**: usually Python is missing. On Windows, “Add python.exe to PATH” must be ticked as well. On Ubuntu you may also need `sudo apt install python3-venv`.
+- **Can't reach the program**: the black window was closed. Start the app again.
 - **The model is far too big or small**: check the export units. 1 unit should be 1 metre.
-- **Updating the app**: back up `dwellings` first, replace the old files with the new version, then double-click `install.bat` again.
+- **Updating the app**: back up `dwellings` first, replace the old files with the new version, then install again.
 
 ## For developers
 The backend is Python with FastAPI, the page is TypeScript with three.js. Comments in the code are in Chinese.
@@ -132,4 +138,4 @@ The backend is Python with FastAPI, the page is TypeScript with three.js. Commen
 
 After changing the page, run `npm run build` in `frontend`.
 
-**Tests**: `.venv\Scripts\python -m pytest tests`, and `npm test` in `frontend`. The Blender tests are skipped if Blender isn't found.
+**Tests**: `.venv\Scripts\python -m pytest tests` (`.venv/bin/python` on Mac and Linux), and `npm test` in `frontend`. The Blender tests are skipped if Blender isn't found.

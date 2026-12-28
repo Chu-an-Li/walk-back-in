@@ -1,0 +1,36 @@
+# 每次上传代码，都在 Windows、Mac 和 Linux 上各装一遍、跑一遍测试
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call install.bat < nul
+      - name: Install (Mac and Linux)
+        if: runner.os != 'Windows'
+        run: sh install.sh
+      - name: Test (Windows)
+        if: runner.os == 'Windows'
+        run: .venv\Scripts\python -m pytest -q tests
+      - name: Test (Mac and Linux)
+        if: runner.os != 'Windows'
+        run: .venv/bin/python -m pytest -q tests
+      - name: Test the page
+        working-directory: frontend
+        run: npm test

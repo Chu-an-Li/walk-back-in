@@ -8,6 +8,8 @@
 !/LICENSE
 !/requirements.txt
 !/*.bat
+!/*.sh
+!/.github/
 !/backend/
 !/blender_addon/
 !/docs/

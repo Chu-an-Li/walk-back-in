@@ -243,7 +243,7 @@ async function outdated(): Promise<string> {
   if (checked) return "";
   try {
     checked = (await api.hello()).version === 9;
-    return checked ? "" : t("程序更新了。请关掉启动时的黑色窗口，再双击一次“启动.bat”。", "The program has been updated. Please close the black window and double-click “start.bat” again.");
+    return checked ? "" : t("程序更新了。请关掉启动时的窗口，再启动一次。", "The program has been updated. Please close the window it runs in and start it again.");
   } catch (error) {
     return message(error);
   }

@@ -70,6 +70,7 @@ ENGLISH = {
     "新模型里没有像它的物体": "nothing similar was found in the new model",
     "上次更新时就没确认，请看一下": "it wasn't confirmed after the last update, please check",
     # 读写硬盘
+    "这台电脑上没有能打开文件夹的程序。文件夹在：{}": "This computer has no program for opening folders. The folder is: {}",
     "只能从本机打开。": "This can only be opened from this computer.",
     "读写硬盘时出错，这次没有保存成功：{}": "Couldn't read or write the disk, so nothing was saved this time: {}",
     "有一个源流的文件夹也叫“{}”。请关掉程序，给那个文件夹改个名字。": "The folder of one dwelling is also called “{}”. Please close the program and rename that folder.",

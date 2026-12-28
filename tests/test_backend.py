@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from backend import storage as storage_module
 from backend.glb_info import GlbError, inspect
-from backend.main import create_app
+from backend.main import create_app, open_folder
 from tests.make_classroom import GlbWriter, box, make_classroom
 
 BASE = "http://127.0.0.1:8777"
@@ -351,7 +351,7 @@ def test_delete_and_get_back(client, dwelling, data_dir):
 
 def test_show_folder(client, dwelling, data_dir, monkeypatch):
     shown = []
-    monkeypatch.setattr("backend.main.os.startfile", shown.append, raising=False)
+    monkeypatch.setattr("backend.main.open_folder", shown.append)
     assert client.post(dwelling + "/folder").status_code == 200
     assert shown == [(data_dir / "我的教室").resolve()]
     assert client.post("/api/dwellings/..%5C..%5Cx/folder").status_code == 404 and len(shown) == 1
@@ -1070,3 +1070,24 @@ def test_a_dwelling_may_already_have_the_new_name(client, dwelling, data_dir):
     (data_dir / "我的教室").rename(library(data_dir))
     again = restart(data_dir)
     assert [m["title"] for m in again.get("/api/dwellings/记忆海").json()["memories"]] == ["同桌"]
+
+
+# ---------- 三种系统 ----------
+
+@pytest.mark.parametrize("system, command", [("win32", None), ("darwin", "open"), ("linux", "xdg-open")])
+def test_open_folder_on_every_system(tmp_path, monkeypatch, system, command):
+    shown = []
+    monkeypatch.setattr("backend.main.sys.platform", system)
+    monkeypatch.setattr("backend.main.os.startfile", lambda path: shown.append([None, str(path)]), raising=False)
+    monkeypatch.setattr("backend.main.subprocess.Popen", lambda words, **_: shown.append(words))
+    open_folder(tmp_path)
+    assert shown == [[command, str(tmp_path)]]
+
+
+def test_no_file_manager_says_where_the_folder_is(tmp_path, monkeypatch):
+    def missing(*_, **__):
+        raise FileNotFoundError()
+    monkeypatch.setattr("backend.main.sys.platform", "linux")
+    monkeypatch.setattr("backend.main.subprocess.Popen", missing)
+    with pytest.raises(storage_module.UserError, match="文件夹在"):
+        open_folder(tmp_path)

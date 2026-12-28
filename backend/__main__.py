@@ -34,7 +34,7 @@ def main():
     url = f"http://{HOST}:{options.port}/"
 
     if not (ROOT / "frontend" / "dist" / "index.html").exists():
-        sys.exit("网页还没有准备好，请先运行“安装.bat”。\nThe web page isn't ready yet. Please run “install.bat” first.")
+        sys.exit("网页还没有准备好，请先运行“安装.bat”（Mac 和 Linux 是 install.sh）。\nThe web page isn't ready yet. Please run “install.bat” first (“install.sh” on Mac and Linux).")
 
     with socket.socket() as probe:
         busy = probe.connect_ex((HOST, options.port)) == 0

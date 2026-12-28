@@ -174,7 +174,7 @@ async function request<T>(url: string, method = "GET", body?: FormData): Promise
   try {
     reply = await fetch(url, { method, body, headers: { "X-Language": chinese ? "zh" : "en" } });
   } catch {
-    throw new Error(t("连不上程序。请看看启动时的黑色窗口是不是还开着。", "Can't reach the program. Please check that the black window is still open."));
+    throw new Error(t("连不上程序。请看看启动时的窗口是不是还开着。", "Can't reach the program. Please check that the window it runs in is still open."));
   }
   const data = await reply.json().catch(() => null);
   if (!reply.ok) throw new Error(data?.error ?? t(`出错了（${reply.status}），没有完成。`, `Something went wrong (${reply.status}). The action was not completed.`));
