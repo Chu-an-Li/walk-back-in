@@ -1,0 +1,22 @@
+# 只收下面写明的程序文件，其他的一律不进仓库，免得把记忆、照片或自己的模型传上去
+# Only the files listed here are tracked, so memories, photos and personal models never end up in the repository.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/使用说明.md
+!/LICENSE
+!/requirements.txt
+!/*.bat
+!/backend/
+!/blender_addon/
+!/docs/
+!/examples/
+!/frontend/
+!/tests/
+/frontend/dist/
+/frontend/node_modules/
+/tests/output/
+__pycache__/
+*.blend*
+*.log
