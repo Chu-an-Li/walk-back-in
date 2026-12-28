@@ -54,7 +54,22 @@ The app opens `.glb` files. If you use Blender, export with the add-on included 
 
 The IDs are stored in your `.blend`, so keep working on that same file. If a script generates it, generating it again loses the IDs, so number the objects once the model has settled. The `.glb` is only for the app. Don't keep modelling in it, because glass and patterns are simplified there.
 
-A `.glb` from other software also works without IDs, but you will have to confirm more places when you update the model.
+**Using other modelling software**: the numbering add-on only supports Blender for now. A `.glb` from other software works too. Without IDs, objects are recognised by name, shape, material and position when you update the model, so you will have to confirm more places. There are two ways to have IDs:
+
+- **Write your own plug-in** that puts the IDs into the `.glb` when exporting.
+- **Number the objects while modelling**. For example, if a script generates your model, let the script give each object a fixed ID.
+
+The ID belongs in the `extras` of each object (a node with a `mesh`) in the `.glb`, under the name `palace_id`:
+
+```json
+{ "name": "Desk", "mesh": 0, "extras": { "palace_id": "desk-01" } }
+```
+
+- An ID is any text in quotes (a plain number is ignored), but it must be different for each object. A copied object needs a new one.
+- Never change it afterwards. The same object keeps the same ID when it is renamed, moved or exported again.
+- Some software drops `extras` when exporting. After adding the model, click an object: if it says “no ID”, the ID did not come through.
+
+If your software can't write `extras`, give each object a name of its own and don't change it later. That makes objects easier to recognise.
 
 ## Step 4: Let memories appear
 Click “How memories appear” at the top and choose one way for the whole dwelling:
