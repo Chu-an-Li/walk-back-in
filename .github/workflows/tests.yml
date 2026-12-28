@@ -1,6 +1,9 @@
 # 每次上传代码，都在 Windows、Mac 和 Linux 上各装一遍、跑一遍测试
 name: tests
-on: [push, pull_request]
+on:
+  push:
+    paths-ignore: ["*.md", "docs/**"]  # 只改说明时不用测
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -8,7 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # macos-latest 常常排不到，所以用 Intel 的 Mac
+        os: [windows-latest, macos-15-intel, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
