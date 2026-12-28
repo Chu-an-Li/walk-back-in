@@ -154,3 +154,6 @@ The backend is Python with FastAPI, the page is TypeScript with three.js. Commen
 After changing the page, run `npm run build` in `frontend`.
 
 **Tests**: `.venv\Scripts\python -m pytest tests` (`.venv/bin/python` on Mac and Linux), and `npm test` in `frontend`. The Blender tests are skipped if Blender isn't found.
+
+## Licence
+[MIT](LICENSE). Free to use and change, as long as the copyright notice is kept.
