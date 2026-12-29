@@ -184,6 +184,21 @@ def simplify_materials():
     return changed
 
 
+def has_thin_lines(material):
+    """花纹里会不会有细线。只有噪点、渐变这类柔和的才算没有，拿不准的都算有。"""
+    source = color_source(material)
+    seen, todo = set(), [source.node] if source else []
+    while todo:  # 从颜色往回找，只看真正影响颜色的节点
+        node = todo.pop()
+        if node in seen:
+            continue
+        seen.add(node)
+        if node.type == "GROUP" or node.type.startswith("TEX_") and node.type not in ("TEX_NOISE", "TEX_GRADIENT", "TEX_COORD"):
+            return True
+        todo += [link.from_node for socket in node.inputs for link in socket.links]
+    return False
+
+
 def picture_size(obj):
     """贴图要多少像素，才能让每米约有 300 个。按表面的面积算：一整间屋子的墙，比它最长的一边大得多。"""
     layer, real, flat = obj.data.uv_layers.active.uv, 0, 0
@@ -198,17 +213,20 @@ def picture_size(obj):
 
 def bake_patterns():
     """把算出来的花纹画成普通贴图。只影响导出的 GLB，不影响存好的 .blend。"""
-    scene = bpy.context.scene
+    window, home = bpy.context.window, bpy.context.scene
+    todo = [o for o in home.objects if o.type == "MESH" and o.visible_get()
+            and any(color_source(slot.material) for slot in o.material_slots)]
+    # 每个物体单独放进一个空场景里画。在原来的场景里，每一步 Blender 都要把所有物体重算一遍，很慢
+    scene = bpy.data.scenes.new("bake")
+    window.scene = scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    # 每个像素取很多个点再平均。只取一个点的话，比像素还细的砖缝会时有时无，几块小砖看起来就连成一大块
-    scene.cycles.samples, scene.cycles.use_adaptive_sampling, scene.cycles.use_denoising = 16, False, False
+    scene.cycles.use_adaptive_sampling = scene.cycles.use_denoising = False
     scene.render.bake.margin = 8
     done = []
-    for obj in [o for o in scene.objects if o.type == "MESH" and o.visible_get()]:
-        if not any(color_source(slot.material) for slot in obj.material_slots):
-            continue
+    for obj in todo:
         obj.hide_render = False
+        scene.collection.objects.link(obj)
         if obj.data.users > 1:
             obj.data = obj.data.copy()
         bpy.ops.object.select_all(action="DESELECT")
@@ -222,6 +240,9 @@ def bake_patterns():
         bpy.ops.object.mode_set(mode="OBJECT")
 
         pixels = picture_size(obj)
+        # 有砖缝这类细线的，每个像素取 16 个点再平均。只取一个点的话，比像素还细的砖缝会时有时无，
+        # 几块小砖看起来就连成一大块。只有柔和斑纹的取一个点就够，快很多
+        scene.cycles.samples = 16 if any(has_thin_lines(slot.material) for slot in obj.material_slots) else 1
         image = bpy.data.images.new(f"{obj.name}_花纹", pixels, pixels)
         plans = []
         for slot in obj.material_slots:
@@ -250,7 +271,10 @@ def bake_patterns():
             tree.nodes.remove(glow)
             tree.links.new(picture.outputs["Color"], before.node.inputs["Base Color"])
         image.pack()
+        scene.collection.objects.unlink(obj)
         done.append(obj.name)
+    window.scene = home
+    bpy.data.scenes.remove(scene)
     return done
 
 
