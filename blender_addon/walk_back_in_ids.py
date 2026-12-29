@@ -22,6 +22,7 @@ The language follows Blender and can be changed in the add-on's preferences.
 """
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -36,7 +37,7 @@ bl_info = {
     "name": "Walk Back In · 追洄",
     "description": "Permanent object IDs and GLB export. 给物体写入固定编号，并导出网页用的 GLB",
     "author": "Walk Back In",
-    "version": (1, 2, 0),
+    "version": (1, 2, 1),
     "blender": (4, 2, 0),
     "location": "3D View > Sidebar (N) > Walk Back In / 追洄",
     "category": "Object",
@@ -183,11 +184,25 @@ def simplify_materials():
     return changed
 
 
+def picture_size(obj):
+    """贴图要多少像素，才能让每米约有 300 个。按表面的面积算：一整间屋子的墙，比它最长的一边大得多。"""
+    layer, real, flat = obj.data.uv_layers.active.uv, 0, 0
+    for face in obj.data.polygons:
+        corners = [layer[i].vector for i in face.loop_indices]
+        flat += abs(sum(a.x * b.y - b.x * a.y for a, b in zip(corners, corners[1:] + corners[:1]))) / 2
+        real += face.area
+    real *= abs(obj.matrix_world.determinant()) ** (2 / 3)  # 物体放大缩小过
+    pixels = 300 * math.sqrt(real / flat) if flat else 256
+    return min(2048, max(128, math.ceil(pixels / 128) * 128))
+
+
 def bake_patterns():
     """把算出来的花纹画成普通贴图。只影响导出的 GLB，不影响存好的 .blend。"""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.device, scene.cycles.samples = "CPU", 1
+    scene.cycles.device = "CPU"
+    # 每个像素取很多个点再平均。只取一个点的话，比像素还细的砖缝会时有时无，几块小砖看起来就连成一大块
+    scene.cycles.samples, scene.cycles.use_adaptive_sampling, scene.cycles.use_denoising = 16, False, False
     scene.render.bake.margin = 8
     done = []
     for obj in [o for o in scene.objects if o.type == "MESH" and o.visible_get()]:
@@ -206,8 +221,7 @@ def bake_patterns():
         bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.005)
         bpy.ops.object.mode_set(mode="OBJECT")
 
-        longest = max(obj.dimensions)
-        pixels = next((p for p in (256, 512, 1024) if p >= longest * 300), 2048)  # 每米约 300 个像素
+        pixels = picture_size(obj)
         image = bpy.data.images.new(f"{obj.name}_花纹", pixels, pixels)
         plans = []
         for slot in obj.material_slots:

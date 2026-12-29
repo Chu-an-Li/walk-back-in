@@ -129,7 +129,7 @@ To move to another computer, install the app there and put your copy of `dwellin
 - **Installing fails**: usually Python is missing. On Windows, “Add python.exe to PATH” must be ticked as well. On Ubuntu you may also need `sudo apt install python3-venv`.
 - **Can't reach the program**: the black window was closed. Start the app again.
 - **The model is far too big or small**: check the export units. 1 unit should be 1 metre.
-- **Updating the app**: back up `dwellings` first, replace the old files with the new version, then install again.
+- **Updating the app**: back up `dwellings` first, replace the old files with the new version, then install again. Install the Blender add-on again too.
 
 ## For developers
 The backend is Python with FastAPI, the page is TypeScript with three.js. Comments in the code are in Chinese.

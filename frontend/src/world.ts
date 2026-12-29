@@ -67,9 +67,10 @@ export class World {
     this.scene.environment = maker.fromScene(new RoomEnvironment()).texture;
     this.scene.environmentIntensity = 0.3;
     maker.dispose();
-    const sun = new THREE.DirectionalLight(0xfff3df, 1.6);
+    // 光从四面八方来，地面也往上反光，所以白墙和天花板看起来是白的；太阳只弱弱地分出明暗
+    const sun = new THREE.DirectionalLight(0xfff3df, 1);
     sun.position.set(0.5, 1, 0.3);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9080, 0.7), sun, this.highlight);
+    this.scene.add(new THREE.HemisphereLight(0x959595, 0xfffcf6, 2.2), sun, this.highlight);
     this.region = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 16),
       new THREE.MeshBasicMaterial({ color: 0xffb84d, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }),
@@ -97,6 +98,8 @@ export class World {
     const found = new Set<number>();
     gltf.scene.traverse((item) => {
       if (!(item instanceof THREE.Mesh)) return;
+      // 斜着看远处的地面和墙时，细的砖缝也清楚
+      if (item.material.map) item.material.map.anisotropy = 8;
       // 一个 glTF 物体可能被拆成几块，往上找，直到找到它的节点索引
       let node: number | undefined;
       for (let up: THREE.Object3D | null = item; up && node === undefined; up = up.parent) {

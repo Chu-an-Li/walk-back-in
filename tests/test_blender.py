@@ -154,3 +154,61 @@ choice.language = "ZH"
 assert now() == ("追洄", "导出给网页", "a_网页用.glb", "新编号 0 个，原来的 1 个没有变。"), now()
 bpy.ops.preferences.addon_disable(module="walk_back_in_ids")
 """), BLENDER_USER_SCRIPTS=str(tmp_path / "scripts"))
+
+
+def test_thin_lines_stay_on_a_whole_room(tmp_path):
+    """一间屋子四面都贴小瓷砖，砖缝只有 3 毫米：贴图里每条砖缝都要在，不能连成一大块。"""
+    source, glb = tmp_path / "厨房.blend", tmp_path / "厨房_web.glb"
+    blender("--python-exit-code", 1, "--python", script(tmp_path, "room.py", START + f"""
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 1.4))
+bpy.context.object.scale = (3.2, 2.8, 2.8)
+bpy.ops.object.transform_apply(location=False)
+m = bpy.data.materials.new("Tile"); m.use_nodes = True; t = m.node_tree
+co, sep, add, com, b = (t.nodes.new("ShaderNode" + k) for k in ("TexCoord", "SeparateXYZ", "Math", "CombineXYZ", "TexBrick"))
+L = t.links.new
+L(co.outputs["Object"], sep.inputs[0]); L(sep.outputs[0], add.inputs[0]); L(sep.outputs[1], add.inputs[1])
+L(add.outputs[0], com.inputs[0]); L(sep.outputs[2], com.inputs[1]); L(com.outputs[0], b.inputs["Vector"])
+b.offset = 0
+for k, v in (("Color1", (.8, .8, .8, 1)), ("Color2", (.8, .8, .8, 1)), ("Mortar", (.05, .05, .05, 1)), ("Scale", 1), ("Mortar Size", .0015), ("Mortar Smooth", 0), ("Brick Width", .2), ("Row Height", .2)):
+    b.inputs[k].default_value = v
+L(b.outputs["Color"], next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"])
+bpy.context.object.data.materials.append(m)
+bpy.ops.walkback.number()
+save({str(source)!r})
+export()
+"""))
+    # 读回贴图，沿每面墙走一遍，数砖缝
+    blender("--python-exit-code", 1, "--python", script(tmp_path, "count.py", f"""
+import numpy as np
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath={str(glb)!r})
+o = next(o for o in bpy.data.objects if o.type == "MESH")
+bpy.context.view_layer.objects.active = o
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
+bpy.ops.mesh.tris_convert_to_quads()  # GLB 里都是三角形，拼回一面面墙
+bpy.ops.object.mode_set(mode="OBJECT")
+image = next(i for i in bpy.data.images if i.size[0] and i.type != "RENDER_RESULT")
+w, h = image.size
+dark = np.array(image.pixels[:]).reshape(h, w, 4)[..., 0]
+uv = o.data.uv_layers[-1].uv  # 插件加的那一层
+walls = 0
+for face in o.data.polygons:
+    if abs(face.normal.z) > .5:
+        continue
+    walls += 1
+    p = [o.data.vertices[o.data.loops[i].vertex_index].co for i in face.loop_indices]
+    q = [uv[i].vector for i in face.loop_indices]
+    for i in range(len(p)):  # 沿平行于边的一条线走，离边 0.1 米，正好在一排砖的中间
+        a, b, c = p[i], p[(i + 1) % len(p)], p[i - 1]
+        s = .1 / (c - a).length
+        start, end = q[i].lerp(q[i - 1], s), q[(i + 1) % 4].lerp(q[(i + 2) % 4], s)
+        line = np.array([dark[int(k.y * h), int(k.x * w)] for k in (start.lerp(end, (j + .5) / 4000) for j in range(4000))])
+        low = line < line.max() - .08
+        found = int((low[1:] & ~low[:-1]).sum())
+        length = (b - a).length
+        print("COUNT", round(length, 2), found)
+        assert found >= int(length / .2) - 1, (length, found)
+assert walls == 4, walls
+"""))
